@@ -43,10 +43,10 @@ export function HeroSection() {
 
             <h1 className="font-display uppercase leading-[0.9] tracking-[0.01em] text-[#f5e6d3]">
               <span className="block text-[clamp(3.6rem,9.5vw,6.8rem)]">
-                Sourdough
+                The Corner
               </span>
               <span className="block text-[clamp(3.6rem,9.5vw,6.8rem)] text-[#f7c89b]">
-                Pizza.
+                Pizzeria.
               </span>
               <span className="block text-[clamp(2.1rem,5vw,3.5rem)] leading-[1.06] mt-3 text-[#f5e6d3]/95">
                 Baked fresh at the corner.
@@ -56,7 +56,7 @@ export function HeroSection() {
             <p className="mt-6 text-base md:text-lg text-[#f5e6d3]/88 max-w-md leading-relaxed">
               Wood-fired 8&Prime; &amp; 12&Prime; sourdough pies with Jain
               options, new gourmet burgers, garlic bread, Maggi, house mocktails,
-              and brownies — all in one easy-to-browse menu.
+              and brownies.
             </p>
 
             {/* Primary CTA group */}
