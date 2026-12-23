@@ -54,7 +54,7 @@ export function HeroSection() {
             </h1>
 
             <p className="mt-6 text-base md:text-lg text-[#f5e6d3]/88 max-w-md leading-relaxed">
-              Wood-fired 8&Prime; &amp; 12&Prime; sourdough pies with Jain
+              Wood-fired 8&Prime; &amp; 12&Prime; sourdough pizza with Jain
               options, new gourmet burgers, garlic bread, Maggi, house mocktails,
               and brownies.
             </p>
@@ -120,7 +120,7 @@ export function HeroSection() {
               <NewBurstBadge label="NEW" tone="cream" size="sm" />
               <div className="leading-tight">
                 <span className="block font-display text-lg uppercase tracking-wide">
-                  5 Cheese &amp; Pesto
+                  5 Cheese
                 </span>
                 <span className="block font-subdisplay text-[10px] uppercase tracking-[0.2em] text-[#f5e6d3]/85">
                   8&Prime; &amp; 12&Prime; Sourdough
