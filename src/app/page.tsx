@@ -1,6 +1,6 @@
 import { OrderListProvider } from "@/components/OrderListContext";
 import { Navbar } from "@/components/Navbar";
-import { HeroSection } from "@/components/HeroSection";
+import { PizzaScroll } from "@/components/PizzaScroll";
 import { OrganicDivider } from "@/components/OrganicDivider";
 import { MenuSection } from "@/components/MenuSection";
 import { StoryGallerySection } from "@/components/StoryGallerySection";
@@ -13,12 +13,12 @@ export default function HomePage() {
     <OrderListProvider>
       <Navbar />
       <main>
-        <HeroSection />
+        <PizzaScroll />
         <OrganicDivider
-          topColor="#a93215"
+          topColor="transparent"
           bottomColor="#f5e6d3"
           variant="wave-a"
-          className="h-12 sm:h-16 md:h-24"
+          className="-mt-12 sm:-mt-16 md:-mt-24 h-12 sm:h-16 md:h-24 relative z-20"
         />
         <MenuSection />
         <OrganicDivider
