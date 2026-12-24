@@ -34,8 +34,8 @@ export function PizzaScroll() {
 
   // Gentle spring keeps scrubbing velvety without sluggish lag
   const smoothProgress = useSpring(scrollYProgress, {
-    stiffness: 180,
-    damping: 32,
+    stiffness: 260,
+    damping: 30,
     restDelta: 0.0005,
   });
 
@@ -202,7 +202,7 @@ export function PizzaScroll() {
       id="top"
       ref={containerRef}
       aria-label="Sourdough pizza scroll experience"
-      className="relative h-[500vh] w-full text-[#f5e6d3] on-dark"
+      className="relative h-[230vh] w-full text-[#f5e6d3] on-dark"
       style={{ background: FRAME_MATCHED_BG }}
     >
       {/* Screen-reader semantic heading without cluttering the visual canvas */}
@@ -226,9 +226,8 @@ export function PizzaScroll() {
         <div className="relative z-0 shrink-0 w-[142vw] max-w-none sm:w-[96vw] md:w-full md:max-w-[1440px] aspect-[16/9] max-h-[100svh] flex items-center justify-center">
           <canvas
             ref={canvasRef}
-            className={`w-full h-full block transition-opacity duration-500 ${
-              firstFrameReady ? "opacity-100" : "opacity-0"
-            }`}
+            className={`w-full h-full block transition-opacity duration-500 ${firstFrameReady ? "opacity-100" : "opacity-0"
+              }`}
             style={{
               WebkitMaskImage:
                 "radial-gradient(ellipse 50% 50% at 50% 50%, #000 72%, transparent 100%)",
