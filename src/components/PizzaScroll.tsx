@@ -202,7 +202,7 @@ export function PizzaScroll() {
       id="top"
       ref={containerRef}
       aria-label="Sourdough pizza scroll experience"
-      className="relative h-[200vh] w-full text-[#f5e6d3] on-dark"
+      className="relative h-[230vh] w-full text-[#f5e6d3] on-dark"
       style={{ background: FRAME_MATCHED_BG }}
     >
       {/* Screen-reader semantic heading without cluttering the visual canvas */}
