@@ -2,14 +2,17 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   Search,
   X,
   FileDown,
   Plus,
+  Minus,
   Check,
   ArrowDownRight,
   Leaf,
+  UtensilsCrossed,
 } from "lucide-react";
 import {
   MENU_CATEGORIES,
@@ -23,7 +26,7 @@ import { NewBurstBadge } from "./NewBurstBadge";
 import { useOrderList } from "./OrderListContext";
 import { RevealOnScroll } from "./RevealOnScroll";
 
-type FilterMode = "all" | "new" | "jain";
+type FilterMode = "all" | "new";
 type PizzaSizeFocus = "both" | '8"' | '12"';
 
 function VegMark() {
@@ -44,8 +47,17 @@ export function MenuSection() {
   const [filterMode, setFilterMode] = useState<FilterMode>("all");
   const [pizzaSizeFocus, setPizzaSizeFocus] = useState<PizzaSizeFocus>("both");
   const [justAddedKey, setJustAddedKey] = useState<string | null>(null);
+  const [mobileIndexOpen, setMobileIndexOpen] = useState(false);
+  const [menuInView, setMenuInView] = useState(false);
+  const menuSectionRef = useRef<HTMLElement>(null);
   const railRef = useRef<HTMLDivElement>(null);
-  const { addItem, items: orderItems } = useOrderList();
+  const {
+    addItem,
+    updateQty,
+    items: orderItems,
+    totalCount,
+    isOpen: isOrderDrawerOpen,
+  } = useOrderList();
 
   const qtyByKey = useMemo(() => {
     const map = new Map<string, number>();
@@ -80,6 +92,33 @@ export function MenuSection() {
     return () => observer.disconnect();
   }, []);
 
+  // Show the floating mobile Menu Index only while browsing the menu section
+  useEffect(() => {
+    const el = menuSectionRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setMenuInView(entry.isIntersecting);
+        if (!entry.isIntersecting) {
+          setMobileIndexOpen(false);
+        }
+      },
+      { threshold: 0, rootMargin: "-120px 0px -120px 0px" }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  // Allow Escape to close mobile Menu Index popover
+  useEffect(() => {
+    if (!mobileIndexOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileIndexOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mobileIndexOpen]);
+
   // Keep active category button centered inside horizontal rail on mobile
   useEffect(() => {
     const rail = railRef.current;
@@ -104,8 +143,6 @@ export function MenuSection() {
 
       const items = cat.items.filter((item) => {
         if (filterMode === "new" && !item.isNew) return false;
-        if (filterMode === "jain" && !item.isJain && !item.isJainOption)
-          return false;
         if (normalizedQuery.length === 0 || matchesCatName) return true;
         return item.name.toLowerCase().includes(normalizedQuery);
       });
@@ -125,7 +162,7 @@ export function MenuSection() {
   }, [filteredCategories, activeCat]);
 
   const filteredStandalone = useMemo(() => {
-    if (filterMode === "new" || filterMode === "jain") return [];
+    if (filterMode === "new") return [];
     if (!normalizedQuery) return STANDALONE_MENU_FEATURES;
     return STANDALONE_MENU_FEATURES.filter((feat) =>
       feat.name.toLowerCase().includes(normalizedQuery)
@@ -149,9 +186,10 @@ export function MenuSection() {
 
   const jumpToCategory = (id: string) => {
     setActiveCat(id);
+    setMobileIndexOpen(false);
     const target = document.getElementById(`cat-${id}`);
     if (target) {
-      const offset = 152;
+      const offset = window.innerWidth >= 768 ? 152 : 88;
       const top =
         target.getBoundingClientRect().top + window.scrollY - offset;
       window.scrollTo({ top, behavior: "smooth" });
@@ -161,7 +199,8 @@ export function MenuSection() {
   return (
     <section
       id="menu"
-      className="relative bg-[#f5e6d3] text-[#301a11] pt-10 md:pt-16 pb-20 md:pb-28 paper-texture"
+      ref={menuSectionRef}
+      className="relative bg-[#f5e6d3] text-[#301a11] pt-10 md:pt-16 pb-24 md:pb-28 paper-texture"
     >
       <div className="relative z-10 max-w-7xl mx-auto px-5 md:px-10">
         {/* Editorial Menu Masthead */}
@@ -229,7 +268,6 @@ export function MenuSection() {
               [
                 { id: "all", label: "All Items" },
                 { id: "new", label: "New Picks" },
-                { id: "jain", label: "Jain Friendly" },
               ] as const
             ).map((opt) => (
               <button
@@ -242,9 +280,6 @@ export function MenuSection() {
                     : "bg-transparent text-[#301a11] border-[#a93215]/30 hover:border-[#a93215]"
                 }`}
               >
-                {opt.id === "jain" && (
-                  <Leaf className="w-3.5 h-3.5" aria-hidden="true" />
-                )}
                 <span>{opt.label}</span>
               </button>
             ))}
@@ -279,8 +314,8 @@ export function MenuSection() {
         </div>
       </div>
 
-      {/* Sticky Category Jump Bar */}
-      <div className="sticky top-[57px] md:top-[61px] z-40 mt-6 bg-[#f5e6d3]/97 border-y border-[#a93215]/25 backdrop-blur-sm">
+      {/* Sticky Category Jump Bar (Desktop & Tablet) */}
+      <div className="hidden md:block sticky top-[61px] z-40 mt-6 bg-[#f5e6d3]/97 border-y border-[#a93215]/25 backdrop-blur-sm">
         <div
           ref={railRef}
           className="max-w-7xl mx-auto px-5 md:px-10 flex items-center gap-1.5 overflow-x-auto no-scrollbar py-2.5"
@@ -398,6 +433,7 @@ export function MenuSection() {
                           qtyByKey={qtyByKey}
                           justAddedKey={justAddedKey}
                           onAdd={handleAdd}
+                          onUpdateQty={updateQty}
                         />
                       ))}
                     </ul>
@@ -517,33 +553,66 @@ export function MenuSection() {
                               {SITE_CONFIG.currencySymbol}
                               {feat.price}
                             </span>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                handleAdd(
-                                  feat.id,
-                                  feat.name,
-                                  "Snack",
-                                  "Plate",
-                                  feat.price
-                                )
-                              }
-                              className="inline-flex items-center gap-1.5 bg-[#f5e6d3] text-[#a93215] px-4 py-2 font-subdisplay text-xs uppercase tracking-[0.16em] font-bold hover:bg-white transition-colors cursor-pointer"
-                            >
-                              {added ? (
-                                <>
-                                  <Check className="w-3.5 h-3.5" />
-                                  <span>Added</span>
-                                </>
-                              ) : (
-                                <>
-                                  <Plus className="w-3.5 h-3.5" />
-                                  <span>
-                                    {qty > 0 ? `Add (${qty})` : "Add to List"}
-                                  </span>
-                                </>
-                              )}
-                            </button>
+                            {qty > 0 ? (
+                              <div
+                                className="inline-flex items-center border-2 border-[#f5e6d3] bg-[#f5e6d3] text-[#a93215]"
+                                role="group"
+                                aria-label={`Quantity controls for ${feat.name}`}
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() => updateQty(key, -1)}
+                                  aria-label={`Remove one ${feat.name}`}
+                                  className="w-9 h-9 inline-flex items-center justify-center hover:bg-[#ead5bc] transition-colors cursor-pointer"
+                                >
+                                  <Minus className="w-4 h-4" aria-hidden="true" />
+                                </button>
+                                <span className="w-8 text-center font-subdisplay text-sm font-bold tabular-nums">
+                                  {qty}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleAdd(
+                                      feat.id,
+                                      feat.name,
+                                      "Snack",
+                                      "Plate",
+                                      feat.price
+                                    )
+                                  }
+                                  aria-label={`Add one more ${feat.name}`}
+                                  className={`w-9 h-9 inline-flex items-center justify-center transition-colors cursor-pointer ${
+                                    added
+                                      ? "bg-[#3e5b32] text-[#f5e6d3]"
+                                      : "hover:bg-[#ead5bc]"
+                                  }`}
+                                >
+                                  {added ? (
+                                    <Check className="w-4 h-4" aria-hidden="true" />
+                                  ) : (
+                                    <Plus className="w-4 h-4" aria-hidden="true" />
+                                  )}
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleAdd(
+                                    feat.id,
+                                    feat.name,
+                                    "Snack",
+                                    "Plate",
+                                    feat.price
+                                  )
+                                }
+                                className="inline-flex items-center gap-1.5 bg-[#f5e6d3] text-[#a93215] px-4 py-2 font-subdisplay text-xs uppercase tracking-[0.16em] font-bold hover:bg-white transition-colors cursor-pointer"
+                              >
+                                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                                <span>Add to List</span>
+                              </button>
+                            )}
                           </div>
                         </div>
                       );
@@ -554,6 +623,146 @@ export function MenuSection() {
           );
         })}
       </div>
+
+      {/* Mobile Floating Menu Index (original printed-menu-inspired popover) */}
+      <AnimatePresence>
+        {mobileIndexOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2, ease: "easeOut" }}
+            className="md:hidden fixed inset-0 z-[55] bg-[#140a06]/45 backdrop-blur-[1.5px]"
+            onClick={() => setMobileIndexOpen(false)}
+            aria-hidden="true"
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {menuInView && !isOrderDrawerOpen && (
+          <div
+            className={`md:hidden fixed right-4 z-[60] flex flex-col items-end gap-3 transition-[bottom] duration-300 no-print ${
+              totalCount > 0 ? "bottom-[4.85rem]" : "bottom-5"
+            }`}
+          >
+            <AnimatePresence>
+              {mobileIndexOpen && (
+                <motion.div
+                  initial={{ opacity: 0, y: 14, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 10, scale: 0.96 }}
+                  transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                  style={{ transformOrigin: "bottom right" }}
+                  className="w-[min(82vw,290px)] max-h-[60svh] overflow-y-auto overscroll-contain bg-[#24140e] text-[#f5e6d3] border-2 border-[#dc8657]/55 shadow-[0_24px_56px_rgba(20,10,6,0.55)] paper-texture on-dark"
+                  role="dialog"
+                  aria-label="Jump to menu section"
+                >
+                  <div className="relative z-10 px-4 py-3 bg-[#a93215] border-b border-[#dc8657]/35 flex items-center justify-between">
+                    <span className="font-subdisplay text-[11px] uppercase tracking-[0.24em] font-bold text-[#f5e6d3]">
+                      Menu Index
+                    </span>
+                    <span className="font-subdisplay text-[11px] uppercase tracking-[0.16em] text-[#f7c89b] tabular-nums">
+                      {TOTAL_MENU_ITEMS} items
+                    </span>
+                  </div>
+
+                  <ul className="relative z-10 py-1.5 divide-y divide-[#f5e6d3]/10">
+                    {MENU_CATEGORIES.map((cat) => {
+                      const isActive = activeCat === cat.id;
+                      const filteredMatch = filteredCategories.find(
+                        (c) => c.id === cat.id
+                      );
+                      const count =
+                        normalizedQuery.length > 0 || filterMode !== "all"
+                          ? filteredMatch?.items.length ?? 0
+                          : cat.items.length;
+                      const disabled =
+                        count === 0 &&
+                        (normalizedQuery.length > 0 || filterMode !== "all");
+                      const hasNew = cat.items.some((it) => it.isNew);
+
+                      return (
+                        <li key={cat.id}>
+                          <button
+                            type="button"
+                            disabled={disabled}
+                            onClick={() => jumpToCategory(cat.id)}
+                            className={`w-full px-4 py-2.5 flex items-center gap-2.5 text-left transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed ${
+                              isActive
+                                ? "bg-[#352017] text-[#f7c89b] border-l-[3px] border-[#dc8657]"
+                                : "text-[#f5e6d3]/90 hover:bg-[#352017]/60 border-l-[3px] border-transparent"
+                            }`}
+                          >
+                            <span
+                              className={`text-sm tracking-wide truncate ${
+                                isActive
+                                  ? "font-bold"
+                                  : "font-medium"
+                              }`}
+                            >
+                              {cat.shortLabel}
+                            </span>
+
+                            {hasNew && (
+                              <span className="shrink-0 text-[9px] font-subdisplay font-bold uppercase tracking-[0.14em] px-1.5 py-0.5 bg-[#a93215] text-[#f5e6d3]">
+                                New
+                              </span>
+                            )}
+
+                            <span
+                              className="flex-1 h-px border-b border-dotted border-[#f5e6d3]/25 mx-1"
+                              aria-hidden="true"
+                            />
+
+                            <span
+                              className={`font-subdisplay text-xs tabular-nums shrink-0 ${
+                                isActive
+                                  ? "text-[#f7c89b] font-bold"
+                                  : "text-[#f5e6d3]/65"
+                              }`}
+                            >
+                              {count}
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            <motion.button
+              type="button"
+              initial={{ opacity: 0, y: 12, scale: 0.92 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 12, scale: 0.92 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              onClick={() => setMobileIndexOpen((prev) => !prev)}
+              aria-expanded={mobileIndexOpen}
+              aria-label={
+                mobileIndexOpen ? "Close menu index" : "Open menu index"
+              }
+              className={`inline-flex items-center gap-2 px-4 py-3 border-2 shadow-[0_12px_28px_rgba(36,20,14,0.42)] font-subdisplay text-xs uppercase tracking-[0.18em] font-bold transition-colors cursor-pointer ${
+                mobileIndexOpen
+                  ? "bg-[#a93215] text-[#f5e6d3] border-[#f5e6d3]/50"
+                  : "bg-[#24140e] text-[#f5e6d3] border-[#dc8657]/65 hover:bg-[#352017]"
+              }`}
+            >
+              {mobileIndexOpen ? (
+                <X className="w-4 h-4 text-[#f7c89b]" aria-hidden="true" />
+              ) : (
+                <UtensilsCrossed
+                  className="w-4 h-4 text-[#f7c89b]"
+                  aria-hidden="true"
+                />
+              )}
+              <span>{mobileIndexOpen ? "Close" : "items"}</span>
+            </motion.button>
+          </div>
+        )}
+      </AnimatePresence>
     </section>
   );
 }
@@ -572,6 +781,7 @@ interface MenuRowProps {
     variantLabel: string,
     price: number
   ) => void;
+  onUpdateQty: (key: string, delta: number) => void;
 }
 
 function MenuRow({
@@ -582,6 +792,7 @@ function MenuRow({
   qtyByKey,
   justAddedKey,
   onAdd,
+  onUpdateQty,
 }: MenuRowProps) {
   if (isPizza && item.variants.length === 2) {
     const [v8, v12] = item.variants;
@@ -613,57 +824,139 @@ function MenuRow({
         />
 
         <div className="flex items-center gap-2 sm:gap-3 ml-auto shrink-0">
-          <button
-            type="button"
-            onClick={() =>
-              onAdd(item.id, item.name, category.title, v8.label, v8.price)
-            }
-            aria-label={`Add 8 inch ${item.name} (₹${v8.price}) to table order list`}
-            className={`inline-flex items-center gap-1 px-2 py-1 text-sm md:text-base font-subdisplay font-bold tabular-nums border border-transparent hover:border-[#a93215] hover:bg-[#faf2e8] transition-all cursor-pointer ${
-              pizzaSizeFocus === '12"'
-                ? "opacity-35 text-[#6f4837]"
-                : "text-[#a93215]"
-            }`}
-          >
-            <span className="sm:hidden text-[11px] font-normal text-[#6f4837] mr-0.5">
-              8&Prime;
-            </span>
-            <span>
-              {SITE_CONFIG.currencySymbol}
-              {v8.price}
-            </span>
-            {justAddedKey === key8 ? (
-              <Check className="w-3.5 h-3.5 text-[#3e5b32]" />
-            ) : (
+          {qty8 > 0 ? (
+            <div
+              className={`inline-flex items-center border border-[#a93215] bg-[#faf2e8] ${
+                pizzaSizeFocus === '12"'
+                  ? "opacity-35 text-[#6f4837]"
+                  : "text-[#a93215]"
+              }`}
+              role="group"
+              aria-label={`Quantity controls for 8 inch ${item.name}`}
+            >
+              <button
+                type="button"
+                onClick={() => onUpdateQty(key8, -1)}
+                aria-label={`Remove one 8 inch ${item.name}`}
+                className="w-7 h-7 inline-flex items-center justify-center hover:bg-[#ead5bc] transition-colors cursor-pointer"
+              >
+                <Minus className="w-3 h-3" aria-hidden="true" />
+              </button>
+              <span className="px-1.5 text-xs font-subdisplay font-bold tabular-nums">
+                <span className="sm:hidden text-[10px] font-normal text-[#6f4837] mr-1">
+                  8&Prime;
+                </span>
+                {qty8}
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  onAdd(item.id, item.name, category.title, v8.label, v8.price)
+                }
+                aria-label={`Add one more 8 inch ${item.name}`}
+                className={`w-7 h-7 inline-flex items-center justify-center transition-colors cursor-pointer ${
+                  justAddedKey === key8
+                    ? "bg-[#3e5b32] text-[#f5e6d3]"
+                    : "hover:bg-[#ead5bc]"
+                }`}
+              >
+                {justAddedKey === key8 ? (
+                  <Check className="w-3 h-3" aria-hidden="true" />
+                ) : (
+                  <Plus className="w-3 h-3" aria-hidden="true" />
+                )}
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() =>
+                onAdd(item.id, item.name, category.title, v8.label, v8.price)
+              }
+              aria-label={`Add 8 inch ${item.name} (₹${v8.price}) to table order list`}
+              className={`inline-flex items-center gap-1 px-2 py-1 text-sm md:text-base font-subdisplay font-bold tabular-nums border border-transparent hover:border-[#a93215] hover:bg-[#faf2e8] transition-all cursor-pointer ${
+                pizzaSizeFocus === '12"'
+                  ? "opacity-35 text-[#6f4837]"
+                  : "text-[#a93215]"
+              }`}
+            >
+              <span className="sm:hidden text-[11px] font-normal text-[#6f4837] mr-0.5">
+                8&Prime;
+              </span>
+              <span>
+                {SITE_CONFIG.currencySymbol}
+                {v8.price}
+              </span>
               <Plus className="w-3 h-3 opacity-50 group-hover:opacity-100" />
-            )}
-          </button>
+            </button>
+          )}
 
-          <button
-            type="button"
-            onClick={() =>
-              onAdd(item.id, item.name, category.title, v12.label, v12.price)
-            }
-            aria-label={`Add 12 inch ${item.name} (₹${v12.price}) to table order list`}
-            className={`inline-flex items-center gap-1 px-2 py-1 text-sm md:text-base font-subdisplay font-bold tabular-nums border border-transparent hover:border-[#a93215] hover:bg-[#faf2e8] transition-all cursor-pointer ${
-              pizzaSizeFocus === '8"'
-                ? "opacity-35 text-[#6f4837]"
-                : "text-[#301a11]"
-            }`}
-          >
-            <span className="sm:hidden text-[11px] font-normal text-[#6f4837] mr-0.5">
-              12&Prime;
-            </span>
-            <span>
-              {SITE_CONFIG.currencySymbol}
-              {v12.price}
-            </span>
-            {justAddedKey === key12 ? (
-              <Check className="w-3.5 h-3.5 text-[#3e5b32]" />
-            ) : (
+          {qty12 > 0 ? (
+            <div
+              className={`inline-flex items-center border border-[#301a11] bg-[#faf2e8] ${
+                pizzaSizeFocus === '8"'
+                  ? "opacity-35 text-[#6f4837]"
+                  : "text-[#301a11]"
+              }`}
+              role="group"
+              aria-label={`Quantity controls for 12 inch ${item.name}`}
+            >
+              <button
+                type="button"
+                onClick={() => onUpdateQty(key12, -1)}
+                aria-label={`Remove one 12 inch ${item.name}`}
+                className="w-7 h-7 inline-flex items-center justify-center hover:bg-[#ead5bc] transition-colors cursor-pointer"
+              >
+                <Minus className="w-3 h-3" aria-hidden="true" />
+              </button>
+              <span className="px-1.5 text-xs font-subdisplay font-bold tabular-nums">
+                <span className="sm:hidden text-[10px] font-normal text-[#6f4837] mr-1">
+                  12&Prime;
+                </span>
+                {qty12}
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  onAdd(item.id, item.name, category.title, v12.label, v12.price)
+                }
+                aria-label={`Add one more 12 inch ${item.name}`}
+                className={`w-7 h-7 inline-flex items-center justify-center transition-colors cursor-pointer ${
+                  justAddedKey === key12
+                    ? "bg-[#3e5b32] text-[#f5e6d3]"
+                    : "hover:bg-[#ead5bc]"
+                }`}
+              >
+                {justAddedKey === key12 ? (
+                  <Check className="w-3 h-3" aria-hidden="true" />
+                ) : (
+                  <Plus className="w-3 h-3" aria-hidden="true" />
+                )}
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() =>
+                onAdd(item.id, item.name, category.title, v12.label, v12.price)
+              }
+              aria-label={`Add 12 inch ${item.name} (₹${v12.price}) to table order list`}
+              className={`inline-flex items-center gap-1 px-2 py-1 text-sm md:text-base font-subdisplay font-bold tabular-nums border border-transparent hover:border-[#a93215] hover:bg-[#faf2e8] transition-all cursor-pointer ${
+                pizzaSizeFocus === '8"'
+                  ? "opacity-35 text-[#6f4837]"
+                  : "text-[#301a11]"
+              }`}
+            >
+              <span className="sm:hidden text-[11px] font-normal text-[#6f4837] mr-0.5">
+                12&Prime;
+              </span>
+              <span>
+                {SITE_CONFIG.currencySymbol}
+                {v12.price}
+              </span>
               <Plus className="w-3 h-3 opacity-50 group-hover:opacity-100" />
-            )}
-          </button>
+            </button>
+          )}
         </div>
       </li>
     );
@@ -704,24 +997,66 @@ function MenuRow({
           {SITE_CONFIG.currencySymbol}
           {single.price}
         </span>
-        <button
-          type="button"
-          onClick={() =>
-            onAdd(item.id, item.name, category.title, single.label, single.price)
-          }
-          aria-label={`Add ${item.name} (₹${single.price}) to table order list`}
-          className={`w-8 h-8 inline-flex items-center justify-center border transition-colors cursor-pointer ${
-            added
-              ? "bg-[#3e5b32] border-[#3e5b32] text-[#f5e6d3]"
-              : "border-[#a93215]/35 text-[#a93215] hover:bg-[#a93215] hover:text-[#f5e6d3] hover:border-[#a93215]"
-          }`}
-        >
-          {added ? (
-            <Check className="w-4 h-4" aria-hidden="true" />
-          ) : (
+        {qty > 0 ? (
+          <div
+            className="inline-flex items-center border border-[#a93215] bg-[#faf2e8]"
+            role="group"
+            aria-label={`Quantity controls for ${item.name}`}
+          >
+            <button
+              type="button"
+              onClick={() => onUpdateQty(key, -1)}
+              aria-label={`Remove one ${item.name}`}
+              className="w-8 h-8 inline-flex items-center justify-center text-[#a93215] hover:bg-[#ead5bc] transition-colors cursor-pointer"
+            >
+              <Minus className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+            <span className="w-7 text-center font-subdisplay text-xs font-bold text-[#301a11] tabular-nums">
+              {qty}
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                onAdd(
+                  item.id,
+                  item.name,
+                  category.title,
+                  single.label,
+                  single.price
+                )
+              }
+              aria-label={`Add one more ${item.name}`}
+              className={`w-8 h-8 inline-flex items-center justify-center transition-colors cursor-pointer ${
+                added
+                  ? "bg-[#3e5b32] text-[#f5e6d3]"
+                  : "bg-[#a93215] text-[#f5e6d3] hover:bg-[#7f210c]"
+              }`}
+            >
+              {added ? (
+                <Check className="w-3.5 h-3.5" aria-hidden="true" />
+              ) : (
+                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+              )}
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() =>
+              onAdd(
+                item.id,
+                item.name,
+                category.title,
+                single.label,
+                single.price
+              )
+            }
+            aria-label={`Add ${item.name} (₹${single.price}) to table order list`}
+            className="w-8 h-8 inline-flex items-center justify-center border border-[#a93215]/35 text-[#a93215] hover:bg-[#a93215] hover:text-[#f5e6d3] hover:border-[#a93215] transition-colors cursor-pointer"
+          >
             <Plus className="w-4 h-4" aria-hidden="true" />
-          )}
-        </button>
+          </button>
+        )}
       </div>
     </li>
   );
