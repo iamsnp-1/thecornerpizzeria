@@ -800,19 +800,17 @@ function MenuRow({
     const key12 = `${item.id}::${v12.label}`;
     const qty8 = qtyByKey.get(key8) ?? 0;
     const qty12 = qtyByKey.get(key12) ?? 0;
-    const totalItemQty = qty8 + qty12;
 
     return (
       <li className="py-3.5 md:py-4 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-4 gap-y-2 group">
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0 flex-1">
           <VegMark />
           <span className="font-medium text-base md:text-[17px] text-[#301a11] leading-snug">
             {item.name}
           </span>
-          {item.isNew && <NewBurstBadge label="NEW" tone="red" size="sm" />}
-          {totalItemQty > 0 && (
-            <span className="text-[11px] font-subdisplay font-bold uppercase tracking-wider bg-[#301a11] text-[#f5e6d3] px-1.5 py-0.5 tabular-nums">
-              ×{totalItemQty}
+          {item.isNew && (
+            <span className="shrink-0 inline-flex items-center">
+              <NewBurstBadge label="NEW" tone="red" size="sm" />
             </span>
           )}
         </div>
@@ -857,7 +855,7 @@ function MenuRow({
                 className={`w-7 h-7 inline-flex items-center justify-center transition-colors cursor-pointer ${
                   justAddedKey === key8
                     ? "bg-[#3e5b32] text-[#f5e6d3]"
-                    : "hover:bg-[#ead5bc]"
+                    : "bg-[#a93215] text-[#f5e6d3] hover:bg-[#7f210c]"
                 }`}
               >
                 {justAddedKey === key8 ? (
@@ -924,7 +922,7 @@ function MenuRow({
                 className={`w-7 h-7 inline-flex items-center justify-center transition-colors cursor-pointer ${
                   justAddedKey === key12
                     ? "bg-[#3e5b32] text-[#f5e6d3]"
-                    : "hover:bg-[#ead5bc]"
+                    : "bg-[#301a11] text-[#f5e6d3] hover:bg-[#24140e]"
                 }`}
               >
                 {justAddedKey === key12 ? (
@@ -969,20 +967,19 @@ function MenuRow({
 
   return (
     <li className="py-3.5 md:py-4 flex items-center justify-between gap-x-3 group">
-      <div className="flex items-center gap-2.5 min-w-0">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0 flex-1">
         <VegMark />
         <span className="font-medium text-base md:text-[17px] text-[#301a11] leading-snug">
           {item.name}
         </span>
         {item.isJain && (
-          <span className="text-[10px] font-subdisplay font-bold uppercase tracking-[0.14em] px-1.5 py-0.5 border border-[#3e5b32] text-[#3e5b32]">
+          <span className="shrink-0 text-[10px] font-subdisplay font-bold uppercase tracking-[0.14em] px-1.5 py-0.5 border border-[#3e5b32] text-[#3e5b32]">
             Jain
           </span>
         )}
-        {item.isNew && <NewBurstBadge label="NEW" tone="red" size="sm" />}
-        {qty > 0 && (
-          <span className="text-[11px] font-subdisplay font-bold uppercase tracking-wider bg-[#301a11] text-[#f5e6d3] px-1.5 py-0.5 tabular-nums">
-            ×{qty}
+        {item.isNew && (
+          <span className="shrink-0 inline-flex items-center">
+            <NewBurstBadge label="NEW" tone="red" size="sm" />
           </span>
         )}
       </div>
